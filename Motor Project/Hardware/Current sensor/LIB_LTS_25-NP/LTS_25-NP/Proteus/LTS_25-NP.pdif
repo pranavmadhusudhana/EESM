@@ -1,0 +1,145 @@
+;Proteus Design Interchange Format
+(PDIF
+ (vendor "SamacSys Limited")
+ (version 1 0)
+ (library
+  (part "LTS_25-NP"
+   (description "Current transducer")
+   (family "ANA")
+   (package "LTS-25-NP_1")
+   (attribute "Datasheet Link" "https://datasheet.datasheetarchive.com/originals/distributors/Datasheets-16/DSA-314834.pdf")
+   (attribute "Farnell Part Number" "")
+   (attribute "Farnell Price/Stock" "")
+   (attribute "Manufacturer_Name" "LEM")
+   (attribute "Manufacturer_Part_Number" "LTS 25-NP")
+   (gate
+    (symbol "LTS_25-NP")
+    (pin "1" 1 PS)
+    (pin "2" 2 PS)
+    (pin "3" 3 PS)
+    (pin "4" 4 PS)
+    (pin "5" 5 PS)
+    (pin "6" 6 PS)
+    (pin "+" 7 PS)
+    (pin "0" 8 PS)
+    (pin "OUT" 9 PS)
+   )
+  )
+  (symbol "LTS_25-NP"
+   (units THOU)
+   (origin (pt 0 0))
+   (graphic
+    (stroke 10)
+    (path (pt 200 100) (pt 700 100) (pt 700 -500) (pt 200 -500) (pt 200 100) (closed))
+   )
+   (terminal
+    (body (symbol "PIN") (pt 0 0) (rot 0) (mir 0) (visible true))
+    (name (pt 230 0) (rot 0) (just MIDDLE LEFT) (visible true))
+    (number (pt 140 20) (rot 0) (just BOTTOM RIGHT) (visible true)))
+   (terminal
+    (body (symbol "PIN") (pt 0 -100) (rot 0) (mir 0) (visible true))
+    (name (pt 230 0) (rot 0) (just MIDDLE LEFT) (visible true))
+    (number (pt 140 20) (rot 0) (just BOTTOM RIGHT) (visible true)))
+   (terminal
+    (body (symbol "PIN") (pt 0 -200) (rot 0) (mir 0) (visible true))
+    (name (pt 230 0) (rot 0) (just MIDDLE LEFT) (visible true))
+    (number (pt 140 20) (rot 0) (just BOTTOM RIGHT) (visible true)))
+   (terminal
+    (body (symbol "PIN") (pt 0 -300) (rot 0) (mir 0) (visible true))
+    (name (pt 230 0) (rot 0) (just MIDDLE LEFT) (visible true))
+    (number (pt 140 20) (rot 0) (just BOTTOM RIGHT) (visible true)))
+   (terminal
+    (body (symbol "PIN") (pt 0 -400) (rot 0) (mir 0) (visible true))
+    (name (pt 230 0) (rot 0) (just MIDDLE LEFT) (visible true))
+    (number (pt 140 20) (rot 0) (just BOTTOM RIGHT) (visible true)))
+   (terminal
+    (body (symbol "PIN") (pt 900 0) (rot 0) (mir X) (visible true))
+    (name (pt 230 0) (rot 0) (just MIDDLE LEFT) (visible true))
+    (number (pt 140 20) (rot 0) (just BOTTOM RIGHT) (visible true)))
+   (terminal
+    (body (symbol "PIN") (pt 900 -100) (rot 0) (mir X) (visible true))
+    (name (pt 230 0) (rot 0) (just MIDDLE LEFT) (visible true))
+    (number (pt 140 20) (rot 0) (just BOTTOM RIGHT) (visible true)))
+   (terminal
+    (body (symbol "PIN") (pt 900 -200) (rot 0) (mir X) (visible true))
+    (name (pt 230 0) (rot 0) (just MIDDLE LEFT) (visible true))
+    (number (pt 140 20) (rot 0) (just BOTTOM RIGHT) (visible true)))
+   (terminal
+    (body (symbol "PIN") (pt 900 -300) (rot 0) (mir X) (visible true))
+    (name (pt 230 0) (rot 0) (just MIDDLE LEFT) (visible true))
+    (number (pt 140 20) (rot 0) (just BOTTOM RIGHT) (visible true)))
+  )
+  (symbol "PIN"
+   (units THOU)
+   (origin (pt 0 0))
+   (graphic
+    (stroke 10)
+    (path (pt 0 0) (pt 200 0))))
+  (symbol "PINSHORT"
+   (units THOU)
+   (origin (pt 0 0))
+   (graphic
+    (stroke 10)
+    (path (pt 0 0) (pt 100 0))))
+  (package "LTS-25-NP_1"
+   (units MM)
+   (layer TASM
+    (graphic
+     (stroke 0.2)
+     (path
+      (closed true)
+      (pt 0 5)
+      (pt 22.2 5)
+      (pt 22.2 -5)
+      (pt 0 -5)
+      (pt 0 5))))
+   (layer TSLK
+    (graphic
+     (stroke 0.2)
+     (path
+      (closed false)
+      (pt 0 5)
+      (pt 0 -5)
+      (pt 22.2 -5)
+      (pt 22.2 5)
+      (pt 0 5))))
+   (leg 1 (pt 9.46 -6.35) (padstack 0))
+   (leg 2 (pt 12 -6.35) (padstack 0))
+   (leg 3 (pt 14.54 -6.35) (padstack 0))
+   (leg 4 (pt 14.54 6.35) (padstack 0))
+   (leg 5 (pt 12 6.35) (padstack 0))
+   (leg 6 (pt 9.46 6.35) (padstack 0))
+   (leg 7 (pt 1.84 2.54) (padstack 7))
+   (leg 8 (pt 1.84 0) (padstack 8))
+   (leg 9 (pt 1.84 -2.54) (padstack 9))
+   (padstack 0
+    (hole 1.33)
+    (plated true)
+    (pad (layer TCOP) (round 2.05))
+    (pad (layer INNER) (round 2.05))
+    (pad (layer BCOP) (round 2.05))
+   )
+   (padstack 8
+    (hole 0.81)
+    (plated true)
+    (pad (layer TCOP) (round 1.31))
+    (pad (layer INNER) (round 1.31))
+    (pad (layer BCOP) (round 1.31))
+   )
+   (padstack 7
+    (hole 0.81)
+    (plated true)
+    (pad (layer TCOP) (round 1.31))
+    (pad (layer INNER) (round 1.31))
+    (pad (layer BCOP) (round 1.31))
+   )
+   (padstack 9
+    (hole 0.81)
+    (plated true)
+    (pad (layer TCOP) (round 1.31))
+    (pad (layer INNER) (round 1.31))
+    (pad (layer BCOP) (round 1.31))
+   )
+  )
+ )
+)

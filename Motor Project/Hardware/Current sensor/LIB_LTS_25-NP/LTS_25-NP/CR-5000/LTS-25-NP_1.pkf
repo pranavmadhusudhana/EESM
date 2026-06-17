@@ -1,0 +1,10 @@
+(unit MM)
+
+(package "LTS-25-NP_1"
+    (type UNDEF)
+    (uver 2)
+    (mountForm default
+        (footprintRef "LTS-25-NP_1")
+        (spec "default")
+    )
+)

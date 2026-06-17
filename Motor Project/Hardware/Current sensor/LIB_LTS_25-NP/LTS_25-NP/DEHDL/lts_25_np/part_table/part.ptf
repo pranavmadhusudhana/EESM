@@ -1,0 +1,11 @@
+FILE_TYPE = MULTI_PHYS_TABLE;
+
+PART 'LTS_25_NP'
+CLASS = DISCRETE
+{========================================================================================}
+:"MANUFACTURER_NAME", "MANUFACTURER_PART_NUMBER"= "PART_NUMBER", "JEDEC_TYPE", "PACK_TYPE", "FARNELL_PART_NUMBER", "FARNELL_PRICE/STOCK", "DESCRIPTION", "DATASHEET";
+{========================================================================================}
+ "LEM", "LTS 25-NP" (!) = "", "LTS-25-NP_1", "Other", "", "", "Current transducer", "https://datasheet.datasheetarchive.com/originals/distributors/Datasheets-16/DSA-314834.pdf"
+END_PART
+
+END.

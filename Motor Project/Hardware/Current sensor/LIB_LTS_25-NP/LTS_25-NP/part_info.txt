@@ -1,0 +1,9 @@
+Manufacturer=LEM
+PartNumber=LTS 25-NP
+PartCategory=Undefined or Miscellaneous
+PackageCategory=Other
+PinCount=9
+Version=1.1
+Released=2017-07-05 15:46:32
+Downloaded=2026-06-17 10:28:49
+3D=N

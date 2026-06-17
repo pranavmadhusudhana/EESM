@@ -1,0 +1,11 @@
+FILE_TYPE = MULTI_PHYS_TABLE;
+
+PART 'ACPL_C87A_000E'
+CLASS = IC
+{========================================================================================}
+:"MANUFACTURER_NAME", "MANUFACTURER_PART_NUMBER"= "PART_NUMBER", "JEDEC_TYPE", "PACK_TYPE", "FARNELL_PART_NUMBER", "FARNELL_PRICE/STOCK", "DESCRIPTION", "DATASHEET", "HEIGHT";
+{========================================================================================}
+ "Avago Technologies", "ACPL-C87A-000E" (!) = "", "SOIC127P1150X361-8N", "Small Outline Packages", "", "", "Optically isolated voltage sensor,SSO8 Avago Technologies ACPL-C87A-000E, Isolation Amplifier, 4.5  5.5 V, 8-Pin SSO", "https://datasheet.datasheetarchive.com/originals/distributors/Datasheets-DGA25/1628151.pdf", "3.607 mm"
+END_PART
+
+END.

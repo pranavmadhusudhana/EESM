@@ -1,0 +1,9 @@
+EESchema-DOCLIB  Version 2.0
+#
+$CMP ACPL-C87A-000E
+D Optically isolated voltage sensor,SSO8 Avago Technologies ACPL-C87A-000E, Isolation Amplifier, 4.5  5.5 V, 8-Pin SSO
+K
+F https://datasheet.datasheetarchive.com/originals/distributors/Datasheets-DGA25/1628151.pdf
+$ENDCMP
+#
+#End Doc Library
