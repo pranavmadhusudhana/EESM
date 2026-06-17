@@ -27,10 +27,10 @@
 #include "../config.h"
 #include "rotor_pi.h"
 
-/* ---- Pin assignments (placeholder — update for target HW) - */
-#define PIN_BUCK_PWM        1       /* Q_BUCK  PWM output pin               */
-#define PIN_BOOST_PWM       2       /* Q_BOOST PWM output pin               */
-#define PIN_ROTOR_CS        3       /* Rotor current sense ADC pin          */
+/* ---- Pin assignments (Arduino Nano Every) ----------------- */
+#define PIN_BUCK_PWM        3       /* PA3 — TCB1 WO — Q_BUCK gate drive    */
+#define PIN_BOOST_PWM       6       /* PF4 — TCB0 WO — Q_BOOST gate drive   */
+#define PIN_ROTOR_CS        17      /* PD0 / A3 — Rotor current sense CS    */
 
 /* ---- Buck-boost PWM resolution ---------------------------- */
 #define ROTOR_PWM_FREQ_HZ   20000   /* Switching frequency for SMPS (Hz)    */

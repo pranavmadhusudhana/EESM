@@ -30,20 +30,20 @@
 #include <stdint.h>
 #include "../config.h"
 
-/* ---- SPI bus pins ---------------------------------------- */
-#define PIN_SPI_SCK         4
-#define PIN_SPI_MISO        5
-#define PIN_SPI_MOSI        6
+/* ---- SPI bus pins (hardware SPI0, Nano Every fixed pins) - */
+#define PIN_SPI_MOSI        11      /* PE0 — driven by SPI0 peripheral  */
+#define PIN_SPI_MISO        12      /* PE1 — driven by SPI0 peripheral  */
+#define PIN_SPI_SCK         13      /* PE2 — driven by SPI0 peripheral  */
 
 /* ---- Phase current sensor chip-selects ------------------- */
-#define PIN_CS_IA           7
-#define PIN_CS_IB           8
-#define PIN_CS_IC           9
+#define PIN_CS_IA           2       /* PA2 — Phase A current ADC        */
+#define PIN_CS_IB           4       /* PC6 — Phase B current ADC        */
+#define PIN_CS_IC           7       /* PA4 — Phase C current ADC        */
 
 /* ---- Back-EMF voltage sensor chip-selects ---------------- */
-#define PIN_CS_VA           10
-#define PIN_CS_VB           11
-#define PIN_CS_VC           12
+#define PIN_CS_VA           8       /* PE3 — Phase A back-EMF ADC       */
+#define PIN_CS_VB           14      /* PD3 / A0 — Phase B back-EMF ADC  */
+#define PIN_CS_VC           15      /* PD2 / A1 — Phase C back-EMF ADC  */
 
 /* ---- Measurement result struct --------------------------- */
 typedef struct {

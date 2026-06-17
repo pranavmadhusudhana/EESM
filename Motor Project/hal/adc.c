@@ -1,76 +1,33 @@
 #include "adc.h"
+#include "spi.h"
+#include "gpio.h"
 
 /* ============================================================
- * hal/adc.c — SPI ADC reads for phase currents and voltages
+ * hal/adc.c — SPI ADC reads for phase currents and back-EMF
  *
- * SPI framing assumes a generic 12-bit ADC with the following
- * transaction format (e.g. ADS7042, MCP3201 or similar):
- *   - Assert CS low
- *   - Send 1 start byte (0x01 = start bit)
- *   - Send channel select byte (0x80 = single-ended ch0)
- *   - Read 2 bytes: [0x00 padding, result]
- *   - Deassert CS high
- * Adjust spi_transfer_frame() if your ADC uses a different
- * protocol (e.g. ADS8688 uses 32-bit frames).
+ * Uses hardware SPI0 via hal/spi.h and chip-select pins via
+ * hal/gpio.h. CS pin IDs map to gpio_pin_id_t enum:
+ *   GPIO_PIN_CS_IA → Phase A current
+ *   GPIO_PIN_CS_IB → Phase B current
+ *   GPIO_PIN_CS_IC → Phase C current
+ *   GPIO_PIN_CS_VA → Phase A back-EMF
+ *   GPIO_PIN_CS_VB → Phase B back-EMF
+ *   GPIO_PIN_CS_VC → Phase C back-EMF
  *
- * HAL stubs below are declared __attribute__((weak)) so you
- * can override them in a platform-specific file without
- * editing this file.
+ * SPI frame: generic 12-bit ADC (MCP3201 / ADS7042 style)
+ *   TX: 0x01, 0x80, 0x00
+ *   RX: [ignored], [high nibble], [low byte]
  * ============================================================ */
 
-/* ---- HAL stubs ------------------------------------------- */
-
-__attribute__((weak))
-void hal_spi_init(uint32_t clock_hz, uint8_t mode)
+/* ---- Internal: one SPI frame on a gpio CS pin ------------ */
+static uint16_t spi_read_12bit(gpio_pin_id_t cs_id)
 {
-    /* Arduino:  SPI.begin(); SPI.beginTransaction(...);       */
-    /* RPi:      open("/dev/spidev0.0"), ioctl SPI_IOC_WR_*   */
-    (void)clock_hz; (void)mode;
-}
-
-__attribute__((weak))
-void hal_pin_output(uint8_t pin)
-{
-    /* Arduino:  pinMode(pin, OUTPUT);                         */
-    (void)pin;
-}
-
-__attribute__((weak))
-void hal_pin_write(uint8_t pin, uint8_t val)
-{
-    /* Arduino:  digitalWrite(pin, val);                       */
-    (void)pin; (void)val;
-}
-
-__attribute__((weak))
-uint8_t hal_spi_transfer(uint8_t tx)
-{
-    /* Arduino:  return SPI.transfer(tx);                      */
-    /* RPi:      ioctl SPI_IOC_MESSAGE(1) with tx/rx buffer    */
-    (void)tx;
-    return 0;
-}
-
-/* ---- Internal: one SPI frame ----------------------------- */
-/*
- * Generic 12-bit ADC read sequence:
- *   Byte 0 tx: 0x01  (start bit)
- *   Byte 1 tx: 0x80  (single-ended, channel 0)
- *   Byte 2 tx: 0x00  (padding to clock out result)
- *   Result = ((byte1_rx & 0x0F) << 8) | byte2_rx
- */
-static uint16_t spi_transfer_frame(uint8_t cs_pin)
-{
-    uint8_t b1, b2;
-
-    hal_pin_write(cs_pin, 0);           /* Assert CS (active low)           */
-
-    hal_spi_transfer(0x01);             /* Start bit                        */
-    b1 = hal_spi_transfer(0x80);        /* Single-ended ch0, get high nibble*/
-    b2 = hal_spi_transfer(0x00);        /* Clock out low byte               */
-
-    hal_pin_write(cs_pin, 1);           /* Deassert CS                      */
-
+    const gpio_pin_t *cs = gpio_pin(cs_id);
+    gpio_low(cs);                           /* Assert CS            */
+    spi_transfer(0x01);                     /* Start bit            */
+    uint8_t b1 = spi_transfer(0x80);        /* Ch0, read high nibble*/
+    uint8_t b2 = spi_transfer(0x00);        /* Clock out low byte   */
+    gpio_high(cs);                          /* Deassert CS          */
     return (uint16_t)(((b1 & 0x0F) << 8) | b2);
 }
 
@@ -78,23 +35,25 @@ static uint16_t spi_transfer_frame(uint8_t cs_pin)
 
 void adc_init(void)
 {
-    /* Configure SPI bus at 1 MHz, SPI mode 0 */
-    hal_spi_init(1000000, 0);
-
-    /* All chip-selects as outputs, default high (deasserted) */
-    uint8_t cs_pins[] = {
-        PIN_CS_IA, PIN_CS_IB, PIN_CS_IC,
-        PIN_CS_VA, PIN_CS_VB, PIN_CS_VC
-    };
-    for (int i = 0; i < 6; i++) {
-        hal_pin_output(cs_pins[i]);
-        hal_pin_write(cs_pins[i], 1);
-    }
+    /* SPI0 and CS pins are initialised in main() via
+     * spi_init() and gpio_init_cs_pins(). Nothing to do here. */
 }
 
 uint16_t adc_spi_read(uint8_t cs_pin)
 {
-    return spi_transfer_frame(cs_pin);
+    /* Legacy interface — maps Arduino pin number to gpio_pin_id_t.
+     * Prefer calling adc_read_all() directly.                    */
+    gpio_pin_id_t id;
+    switch (cs_pin) {
+        case PIN_CS_IA: id = GPIO_PIN_CS_IA; break;
+        case PIN_CS_IB: id = GPIO_PIN_CS_IB; break;
+        case PIN_CS_IC: id = GPIO_PIN_CS_IC; break;
+        case PIN_CS_VA: id = GPIO_PIN_CS_VA; break;
+        case PIN_CS_VB: id = GPIO_PIN_CS_VB; break;
+        case PIN_CS_VC: id = GPIO_PIN_CS_VC; break;
+        default:        return 0;
+    }
+    return spi_read_12bit(id);
 }
 
 float adc_counts_to_current(uint16_t counts)
@@ -121,14 +80,13 @@ float adc_counts_to_voltage(uint16_t counts)
 
 void adc_read_all(adc_measurements_t *m)
 {
-    /* Phase currents */
-    m->ia_a = adc_counts_to_current(adc_spi_read(PIN_CS_IA));
-    m->ib_a = adc_counts_to_current(adc_spi_read(PIN_CS_IB));
-    /* Reconstruct Ic from Kirchhoff: Ia + Ib + Ic = 0       */
-    m->ic_a = -m->ia_a - m->ib_a;
+    /* Phase currents — read A and B, reconstruct C via Kirchhoff */
+    m->ia_a = adc_counts_to_current(spi_read_12bit(GPIO_PIN_CS_IA));
+    m->ib_a = adc_counts_to_current(spi_read_12bit(GPIO_PIN_CS_IB));
+    m->ic_a = -m->ia_a - m->ib_a;      /* Ia + Ib + Ic = 0      */
 
     /* Back-EMF voltages */
-    m->va_v = adc_counts_to_voltage(adc_spi_read(PIN_CS_VA));
-    m->vb_v = adc_counts_to_voltage(adc_spi_read(PIN_CS_VB));
-    m->vc_v = adc_counts_to_voltage(adc_spi_read(PIN_CS_VC));
+    m->va_v = adc_counts_to_voltage(spi_read_12bit(GPIO_PIN_CS_VA));
+    m->vb_v = adc_counts_to_voltage(spi_read_12bit(GPIO_PIN_CS_VB));
+    m->vc_v = adc_counts_to_voltage(spi_read_12bit(GPIO_PIN_CS_VC));
 }

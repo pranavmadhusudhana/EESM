@@ -1,41 +1,18 @@
 #include "encoder.h"
+#include "spi.h"
+#include "gpio.h"
 #include <string.h>
 
 /* ============================================================
- * hal/encoder.c — SPI resolver / RDC interface
+ * hal/encoder.c — SPI resolver / RDC interface (AD2S1210)
  *
- * SPI framing for a 16-bit RDC (e.g. AD2S1210):
- *   - Assert CS low
- *   - Transfer 2 bytes: receive 16-bit position word MSB first
- *   - Deassert CS high
+ * SPI framing: assert CS, transfer 2 bytes MSB-first to
+ * receive the 16-bit absolute position word, deassert CS.
+ * CS pin is GPIO_PIN_CS_RESOLVER (A2/D16/PD1).
  *
- * Speed is estimated by differentiating the angular position
- * over a sliding window of RESOLVER_SPEED_WINDOW samples.
+ * Speed is estimated by differentiating angular position over
+ * a sliding window of RESOLVER_SPEED_WINDOW samples.
  * ============================================================ */
-
-/* ---- HAL stubs (override per platform) ------------------- */
-
-__attribute__((weak))
-void hal_resolver_pin_output(uint8_t pin)
-{
-    /* Arduino: pinMode(pin, OUTPUT);                          */
-    (void)pin;
-}
-
-__attribute__((weak))
-void hal_resolver_pin_write(uint8_t pin, uint8_t val)
-{
-    /* Arduino: digitalWrite(pin, val);                        */
-    (void)pin; (void)val;
-}
-
-__attribute__((weak))
-uint8_t hal_resolver_spi_transfer(uint8_t tx)
-{
-    /* Arduino: return SPI.transfer(tx);                       */
-    (void)tx;
-    return 0;
-}
 
 /* ---- Internal helpers ------------------------------------ */
 
@@ -55,21 +32,16 @@ static int32_t angle_delta(uint16_t new_counts, uint16_t old_counts)
 void resolver_init(resolver_t *r)
 {
     memset(r, 0, sizeof(*r));
-
-    hal_resolver_pin_output(PIN_CS_RESOLVER);
-    hal_resolver_pin_write(PIN_CS_RESOLVER, 1);  /* CS idle high */
+    /* CS pin configured by gpio_init_cs_pins() in main() — idle HIGH */
 }
 
 uint16_t resolver_spi_read(void)
 {
-    uint8_t msb, lsb;
-
-    hal_resolver_pin_write(PIN_CS_RESOLVER, 0);     /* Assert CS    */
-    msb = hal_resolver_spi_transfer(0x00);          /* Clock MSB    */
-    lsb = hal_resolver_spi_transfer(0x00);          /* Clock LSB    */
-    hal_resolver_pin_write(PIN_CS_RESOLVER, 1);     /* Deassert CS  */
-
-    return (uint16_t)((msb << 8) | lsb);
+    const gpio_pin_t *cs = gpio_pin(GPIO_PIN_CS_RESOLVER);
+    gpio_low(cs);
+    uint16_t result = spi_transfer16(0x00, 0x00);  /* Clock out 16 bits */
+    gpio_high(cs);
+    return result;
 }
 
 void resolver_update(resolver_t *r)

@@ -22,7 +22,7 @@
 #include "../config.h"
 
 /* ---- Resolver chip-select pin ---------------------------- */
-#define PIN_CS_RESOLVER     13
+#define PIN_CS_RESOLVER     16      /* PD1 / A2 — Resolver RDC CS       */
 
 /* ---- RDC resolution -------------------------------------- */
 /* AD2S1210 outputs a 16-bit position word: 0x0000–0xFFFF    */

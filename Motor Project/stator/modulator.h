@@ -9,12 +9,13 @@
  * inverter (one high-side and one low-side per phase leg).
  *
  * ---- Gate drive PWM output pins --------------------------
- *   PIN_PWM_UH = 14   Phase U high-side  (complementary pair)
- *   PIN_PWM_UL = 15   Phase U low-side
- *   PIN_PWM_VH = 16   Phase V high-side
- *   PIN_PWM_VL = 17   Phase V low-side
- *   PIN_PWM_WH = 18   Phase W high-side
- *   PIN_PWM_WL = 19   Phase W low-side
+ *   One signal per phase. The gate driver IC (e.g. DRV8302,
+ *   IR2110 family) generates the complementary HS/LS pair
+ *   with hardware deadtime — more reliable than software.
+ *
+ *   PIN_PWM_U = D9  (PB0) — TCA0 WO0  Phase U gate drive
+ *   PIN_PWM_V = D10 (PB1) — TCA0 WO1  Phase V gate drive
+ *   PIN_PWM_W = D5  (PB2) — TCA0 WO2  Phase W gate drive
  *
  * ---- SVPWM overview --------------------------------------
  * The αβ voltage vector is mapped to one of 6 active sectors.
@@ -23,29 +24,27 @@
  * This gives ~15% more DC bus utilisation than sinusoidal PWM
  * and produces lower harmonic distortion.
  *
- * PWM resolution: 10-bit (0–1023 counts) at CONTROL_LOOP_FREQ_HZ.
+ * PWM resolution: matches TCA0_PWM_MAX (1999 counts) at 10 kHz.
  * ============================================================ */
 
 #include <stdint.h>
 #include "../config.h"
 #include "../control/transforms.h"
+#include "../hal/pwm.h"
 
 /* ---- Gate drive PWM pins --------------------------------- */
-#define PIN_PWM_UH      14      /* Phase U — high side gate drive   */
-#define PIN_PWM_UL      15      /* Phase U — low side gate drive    */
-#define PIN_PWM_VH      16      /* Phase V — high side gate drive   */
-#define PIN_PWM_VL      17      /* Phase V — low side gate drive    */
-#define PIN_PWM_WH      18      /* Phase W — high side gate drive   */
-#define PIN_PWM_WL      19      /* Phase W — low side gate drive    */
+#define PIN_PWM_U       9       /* PB0 — TCA0 WO0 — Phase U         */
+#define PIN_PWM_V       10      /* PB1 — TCA0 WO1 — Phase V         */
+#define PIN_PWM_W       5       /* PB2 — TCA0 WO2 — Phase W         */
 
-/* ---- PWM resolution -------------------------------------- */
-#define SVPWM_COUNTS    1023U   /* 10-bit PWM counter period        */
+/* ---- PWM resolution (matches TCA0_PWM_MAX in hal/pwm.h) -- */
+#define SVPWM_COUNTS    TCA0_PWM_MAX    /* 1999 counts = 10 kHz      */
 
-/* ---- Duty cycle struct (one per phase, high + low) ------- */
+/* ---- Duty cycle struct (one count value per phase) ------- */
 typedef struct {
-    uint16_t uh; uint16_t ul;   /* Phase U high/low duty counts     */
-    uint16_t vh; uint16_t vl;   /* Phase V high/low duty counts     */
-    uint16_t wh; uint16_t wl;   /* Phase W high/low duty counts     */
+    uint16_t u;     /* Phase U PWM counts [0, SVPWM_COUNTS]         */
+    uint16_t v;     /* Phase V PWM counts [0, SVPWM_COUNTS]         */
+    uint16_t w;     /* Phase W PWM counts [0, SVPWM_COUNTS]         */
 } svpwm_duties_t;
 
 /* ---- Function prototypes --------------------------------- */

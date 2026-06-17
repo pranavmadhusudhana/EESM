@@ -13,24 +13,6 @@
  *   6. Convert to PWM counts and write to pins
  * ============================================================ */
 
-/* ---- HAL stubs (override per platform) ------------------- */
-
-__attribute__((weak))
-void hal_pwm_pin_output(uint8_t pin)
-{
-    /* Arduino: pinMode(pin, OUTPUT);                          */
-    (void)pin;
-}
-
-__attribute__((weak))
-void hal_pwm_write(uint8_t pin, uint16_t counts)
-{
-    /* Arduino (10-bit):  analogWrite requires 8-bit; use     */
-    /*   timer registers directly for 10-bit resolution.      */
-    /* RPi:               write to PWM peripheral register.   */
-    (void)pin; (void)counts;
-}
-
 /* ---- Clamp helper ---------------------------------------- */
 static float clampf(float v, float lo, float hi)
 {
@@ -72,15 +54,10 @@ static uint8_t svpwm_sector(float va, float vb)
 
 void modulator_init(void)
 {
-    uint8_t pins[] = {
-        PIN_PWM_UH, PIN_PWM_UL,
-        PIN_PWM_VH, PIN_PWM_VL,
-        PIN_PWM_WH, PIN_PWM_WL
-    };
-    for (int i = 0; i < 6; i++) {
-        hal_pwm_pin_output(pins[i]);
-        hal_pwm_write(pins[i], 0);
-    }
+    /* TCA0 is configured in pwm_tca0_init() called from main.
+     * Nothing extra needed here — the PWM pins (D9, D10, D5)
+     * are set to output by pwm_tca0_init().                    */
+    pwm_stator_disable();
 }
 
 void modulator_update(vec2_t ab, float vbus_v, svpwm_duties_t *duties)
@@ -176,25 +153,17 @@ void modulator_update(vec2_t ab, float vbus_v, svpwm_duties_t *duties)
      * Low-side  duty = complementary (with deadtime managed by
      * gate driver hardware — not inserted in software here).
      */
-    duties->uh = (uint16_t)(ta * SVPWM_COUNTS);
-    duties->ul = (uint16_t)((1.0f - ta) * SVPWM_COUNTS);
-    duties->vh = (uint16_t)(tb * SVPWM_COUNTS);
-    duties->vl = (uint16_t)((1.0f - tb) * SVPWM_COUNTS);
-    duties->wh = (uint16_t)(tc * SVPWM_COUNTS);
-    duties->wl = (uint16_t)((1.0f - tc) * SVPWM_COUNTS);
+    /* Convert duty fractions to TCA0 compare counts [0, SVPWM_COUNTS].
+     * Gate driver IC generates complementary HS/LS with hardware deadtime. */
+    duties->u = (uint16_t)(ta * (float)SVPWM_COUNTS);
+    duties->v = (uint16_t)(tb * (float)SVPWM_COUNTS);
+    duties->w = (uint16_t)(tc * (float)SVPWM_COUNTS);
 
-    /* Write to PWM pins */
-    hal_pwm_write(PIN_PWM_UH, duties->uh);
-    hal_pwm_write(PIN_PWM_UL, duties->ul);
-    hal_pwm_write(PIN_PWM_VH, duties->vh);
-    hal_pwm_write(PIN_PWM_VL, duties->vl);
-    hal_pwm_write(PIN_PWM_WH, duties->wh);
-    hal_pwm_write(PIN_PWM_WL, duties->wl);
+    /* Write to TCA0 compare buffers via hal/pwm.h */
+    pwm_stator_write(duties->u, duties->v, duties->w);
 }
 
 void modulator_disable(void)
 {
-    hal_pwm_write(PIN_PWM_UH, 0); hal_pwm_write(PIN_PWM_UL, 0);
-    hal_pwm_write(PIN_PWM_VH, 0); hal_pwm_write(PIN_PWM_VL, 0);
-    hal_pwm_write(PIN_PWM_WH, 0); hal_pwm_write(PIN_PWM_WL, 0);
+    pwm_stator_disable();
 }

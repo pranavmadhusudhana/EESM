@@ -1,45 +1,21 @@
 #include "rotor_ctrl.h"
 #include "rotor_protection.h"
+#include "../hal/pwm.h"
+#include "../hal/spi.h"
+#include "../hal/gpio.h"
 #include <stddef.h>
 
 /* ============================================================
  * rotor_ctrl.c — Buck-boost SMPS rotor exciter control loop
  *
- * Hardware abstraction:
- *   rotor_hal_pwm_write(pin, duty_counts) — write PWM to pin
- *   rotor_hal_adc_read(pin)               — read ADC counts
+ * PWM outputs:
+ *   Q_BUCK  — D3 / PA3 / TCB1 WO  (buck switch)
+ *   Q_BOOST — D6 / PF4 / TCB0 WO  (boost switch)
  *
- * These are declared as weak stubs below. Replace with your
- * platform implementation (Arduino, Pi bare-metal, etc.)
- * without touching this file.
+ * Current sense ADC:
+ *   SPI CS on A3/D17 (PD0). Shares SPI0 bus with stator sensors.
+ *   Called from main loop at 1 kHz — NOT inside the 10 kHz ISR.
  * ============================================================ */
-
-/* ---- HAL stubs (override for your platform) --------------- */
-
-__attribute__((weak))
-void rotor_hal_pwm_write(uint8_t pin, uint8_t duty_counts)
-{
-    /* Arduino: analogWrite(pin, duty_counts);                 */
-    /* RPi:     write to PWM peripheral register              */
-    (void)pin;
-    (void)duty_counts;
-}
-
-__attribute__((weak))
-uint16_t rotor_hal_adc_read(uint8_t pin)
-{
-    /* Arduino: return analogRead(pin);                        */
-    /* RPi:     return spi_adc_read(pin);                      */
-    (void)pin;
-    return 0;
-}
-
-__attribute__((weak))
-void rotor_hal_pin_mode_output(uint8_t pin)
-{
-    /* Arduino: pinMode(pin, OUTPUT);                          */
-    (void)pin;
-}
 
 /* ---- Internal helpers ------------------------------------- */
 
@@ -76,8 +52,7 @@ static void apply_pwm(rotor_ctrl_t *rc)
 {
     if (!rc->enabled || rc->fault) {
         /* Safe state — both switches off, rotor de-energised */
-        rotor_hal_pwm_write(PIN_BUCK_PWM,  0);
-        rotor_hal_pwm_write(PIN_BOOST_PWM, 0);
+        pwm_rotor_disable();
         rc->conv_mode = ROTOR_MODE_DISABLED;
         return;
     }
@@ -85,16 +60,15 @@ static void apply_pwm(rotor_ctrl_t *rc)
     if (rc->duty < BUCK_BOOST_BOUNDARY) {
         /* ---- Buck mode ------------------------------------ */
         rc->conv_mode = ROTOR_MODE_BUCK;
-        rotor_hal_pwm_write(PIN_BUCK_PWM,  duty_to_counts(rc->duty));
-        rotor_hal_pwm_write(PIN_BOOST_PWM, 0);
+        pwm_rotor_write(duty_to_counts(rc->duty), 0);
     } else {
         /* ---- Boost mode ----------------------------------- */
         /* Remap: boost duty starts from 0 at the boundary    */
         float boost_duty = (rc->duty - BUCK_BOOST_BOUNDARY)
                            / (1.0f - BUCK_BOOST_BOUNDARY);
         rc->conv_mode = ROTOR_MODE_BOOST;
-        rotor_hal_pwm_write(PIN_BUCK_PWM,  ROTOR_PWM_COUNTS); /* Q_BUCK on  */
-        rotor_hal_pwm_write(PIN_BOOST_PWM, duty_to_counts(boost_duty));
+        /* Q_BUCK held fully on (255), Q_BOOST switches       */
+        pwm_rotor_write(ROTOR_PWM_COUNTS, duty_to_counts(boost_duty));
     }
 }
 
@@ -114,13 +88,9 @@ void rotor_ctrl_init(rotor_ctrl_t *rc)
     rc->enabled    = 0;
     rc->fault      = 0;
 
-    /* Configure PWM and ADC pins */
-    rotor_hal_pin_mode_output(PIN_BUCK_PWM);
-    rotor_hal_pin_mode_output(PIN_BOOST_PWM);
-
-    /* Ensure outputs start low */
-    rotor_hal_pwm_write(PIN_BUCK_PWM,  0);
-    rotor_hal_pwm_write(PIN_BOOST_PWM, 0);
+    /* PWM pins configured by pwm_tcb0_init() / pwm_tcb1_init()
+     * called from main(). CS pin configured by gpio_init_cs_pins(). */
+    pwm_rotor_disable();
 }
 
 void rotor_ctrl_set_ref(rotor_ctrl_t *rc, float if_ref_a)
@@ -162,8 +132,15 @@ void rotor_ctrl_update(rotor_ctrl_t *rc)
         return;
     }
 
-    /* 1. Read rotor current from ADC */
-    uint16_t adc_raw  = rotor_hal_adc_read(PIN_ROTOR_CS);
+    /* 1. Read rotor current from SPI ADC (CS on GPIO_PIN_CS_ROTOR) */
+    const gpio_pin_t *cs = gpio_pin(GPIO_PIN_CS_ROTOR);
+    gpio_low(cs);
+    uint8_t b1 = spi_transfer(0x01);    /* Start bit               */
+    uint8_t b2 = spi_transfer(0x80);    /* Ch0 single-ended        */
+    uint8_t b3 = spi_transfer(0x00);    /* Clock out result        */
+    gpio_high(cs);
+    (void)b1;
+    uint16_t adc_raw  = (uint16_t)(((b2 & 0x0F) << 8) | b3);
     rc->if_meas_a     = adc_to_current(adc_raw);
 
     /* 2. Protection check — faults latch until cleared */
